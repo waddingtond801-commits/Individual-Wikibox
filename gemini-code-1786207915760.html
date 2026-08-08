@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wikipedia Infobox Builder & Sandbox</title>
+    <style>
+        :root {
+            --bg-body: #f4f6f8;
+            --bg-card: #ffffff;
+            --text-main: #202122;
+            --border-color: #a2a9b1;
+            --header-bg: #eaecf0;
+            --link-color: #36b;
+            --input-bg: #ffffff;
+            --input-border: #cccccc;
+            --control-bg: #e8ecef;
+            --wikibox-width: 300px;
+        }
+
+        body.dark-mode {
+            --bg-body: #121212;
+            --bg-card: #1e1e1e;
+            --text-main: #e0e0e0;
+            --border-color: #444444;
+            --header-bg: #2d2d2d;
+            --link-color: #6b9eff;
+            --input-bg: #2a2a2a;
+            --input-border: #555555;
+            --control-bg: #252525;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Lato, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Controls Panel */
+        .panel {
+            flex: 1 1 500px;
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+        }
+
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 6px 10px;
+            background: var(--input-bg);
+            color: var(--text-main);
+            border: 1px solid var(--input-border);
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .checkbox-group input {
+            width: auto;
+        }
+
+        .section-block {
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 6px;
+            background: var(--control-bg);
+            margin-bottom: 15px;
+        }
+
+        .section-title {
+            font-weight: bold;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .office-actions {
+            display: flex;
+            gap: 4px;
+        }
+
+        button {
+            background: #36b;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:disabled {
+            background: #a0a0a0;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        button.btn-danger {
+            background: #d32f2f;
+        }
+
+        button.btn-secondary {
+            background: #6c757d;
+        }
+
+        /* Wikibox Preview */
+        .preview-pane {
+            flex: 0 0 var(--wikibox-width);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .infobox {
+            width: var(--wikibox-width);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-card);
+            color: var(--text-main);
+            font-size: 88%;
+            line-height: 1.5em;
+            border-collapse: collapse;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .infobox th, .infobox td {
+            padding: 3px 6px;
+            vertical-align: top;
+            text-align: left;
+        }
+
+        .infobox .header-title {
+            font-size: 125%;
+            font-weight: bold;
+            text-align: center;
+            padding: 6px;
+        }
+
+        .infobox .honorific {
+            font-size: 90%;
+            font-weight: normal;
+            display: block;
+        }
+
+        .infobox .post-nominals {
+            font-size: 85%;
+            font-weight: normal;
+            display: block;
+            color: var(--text-main);
+        }
+
+        .infobox .image-container {
+            text-align: center;
+            padding: 8px;
+        }
+
+        .infobox .image-container img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid var(--border-color);
+        }
+
+        .infobox .caption {
+            font-size: 85%;
+            text-align: center;
+            padding-bottom: 6px;
+        }
+
+        .infobox .section-header {
+            background-color: var(--header-bg);
+            text-align: center;
+            font-weight: bold;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .infobox a {
+            color: var(--link-color);
+            text-decoration: none;
+        }
+
+        .infobox a:hover {
+            text-decoration: underline;
+        }
+
+        .infobox .sub-office {
+            text-align: center;
+            font-weight: bold;
+            padding-top: 6px;
+        }
+
+        .infobox .term {
+            text-align: center;
+            font-weight: bold;
+            font-size: 90%;
+        }
+
+        /* White 'for' text styling */
+        .for-text {
+            color: #ffffff !important;
+            font-weight: normal;
+            padding: 0 2px;
+        }
+
+        .audio-player {
+            width: 100%;
+            margin-top: 4px;
+        }
+
+        /* Toolbar */
+        .top-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        pre {
+            background: var(--control-bg);
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="top-bar">
+        <h1>Wiki Infobox Builder</h1>
+        <div>
+            <button onclick="toggleTheme()" class="btn-secondary" id="themeBtn">Switch to Dark Mode</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Input Form Section -->
+        <div class="panel">
+            <h2>Parameters & Data</h2>
+            
+            <!-- Personal Information -->
+            <div class="section-block">
+                <div class="section-title">Header Details</div>
+                <div class="form-group">
+                    <label>Pre-nominal Title</label>
+                    <input type="text" id="p_prenominal" value="Lieutenant Commander The Right Honourable" oninput="render()">
+                </div>
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="p_name" value="Tom Tugendhat" oninput="render()">
+                </div>
+                <div class="form-group">
+                    <label>Post-nominal Letters</label>
+                    <input type="text" id="p_postnominal" value="MBE VR MP" oninput="render()">
+                </div>
+                <div class="form-group">
+                    <label>Image URL</label>
+                    <input type="text" id="p_image" value="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c2/Official_portrait_of_Tom_Tugendhat_crop_2024.jpg/220px-Official_portrait_of_Tom_Tugendhat_crop_2024.jpg" oninput="render()">
+                </div>
+                <div class="form-group">
+                    <label>Image Caption</label>
+                    <input type="text" id="p_caption" value="Official portrait, 2024" oninput="render()">
+                </div>
+            </div>
+
+            <!-- Dynamic Positions / Offices -->
+            <div class="section-block">
+                <div class="section-title">
+                    <span>Offices & Positions</span>
+                    <button onclick="addOffice()">+ Add Position</button>
+                </div>
+                <div id="offices-container"></div>
+            </div>
+
+            <!-- Personal Details Section -->
+            <div class="section-block">
+                <div class="section-title">Personal Details</div>
+                <div class="form-group">
+                    <label>Born Name</label>
+                    <input type="text" id="p_born_name" value="Thomas Georg John Tugendhat" oninput="render()">
+                </div>
+                <div class="form-group">
+                    <label>Birth Date & Place</label>
+                    <input type="text" id="p_birth_details" value="27 June 1973 (age 53)<br>London, England" oninput="render()">
+                </div>
+                <div class="form-group">
+                    <label>Citizenship</label>
+                    <input type="text" id="p_citizenship" value="United Kingdom · France" oninput="render()">
+                </div>
+                <div class="form-group">
+                    <label>Political Party</label>
+                    <input type="text" id="p_party" value="Conservative" oninput="render()">
+                </div>
+                <div class="form-group">
+                    <label>Spouse(s)</label>
+                    <input type="text" id="p_spouse" value="Anissia Morel" oninput="render()">
+                </div>
+                <div class="form-group">
+                    <label>Education</label>
+                    <textarea id="p_education" rows="3" oninput="render()">St Paul's School, London&#10;University of Bristol (BA)&#10;Gonville and Caius College, Cambridge (MPhil)</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Website</label>
+                    <input type="text" id="p_website" value="tomtugendhat.org.uk" oninput="render()">
+                </div>
+            </div>
+
+            <!-- Optional: Military Service Section -->
+            <div class="section-block">
+                <div class="section-title">
+                    <span>Optional: Military Service</span>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="toggle_military" onchange="render()" checked>
+                        <label for="toggle_military" style="margin:0">Enable</label>
+                    </div>
+                </div>
+                <div id="military-fields">
+                    <div class="form-group">
+                        <label>Allegiance</label>
+                        <input type="text" id="m_allegiance" value="United Kingdom" oninput="render()">
+                    </div>
+                    <div class="form-group">
+                        <label>Branch / Service</label>
+                        <input type="text" id="m_branch" value="Royal Naval Reserve<br>Army Reserve" oninput="render()">
+                    </div>
+                    <div class="form-group">
+                        <label>Years of Service</label>
+                        <input type="text" id="m_years" value="2003–present" oninput="render()">
+                    </div>
+                    <div class="form-group">
+                        <label>Rank</label>
+                        <input type="text" id="m_rank" value="Lieutenant Commander (RN)<br>Lieutenant Colonel (Army)" oninput="render()">
+                    </div>
+                    <div class="form-group">
+                        <label>Battles / Wars</label>
+                        <input type="text" id="m_wars" value="Iraq War<br>War in Afghanistan" oninput="render()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Optional: Voice Audio Section -->
+            <div class="section-block">
+                <div class="section-title">
+                    <span>Optional: Voice Recording</span>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="toggle_audio" onchange="render()" checked>
+                        <label for="toggle_audio" style="margin:0">Enable</label>
+                    </div>
+                </div>
+                <div id="audio-fields">
+                    <div class="form-group">
+                        <label>Audio Description</label>
+                        <input type="text" id="a_title" value="Tugendhat's voice on the War in Afghanistan" oninput="render()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code Export -->
+            <div class="section-block">
+                <div class="section-title">Export Markup</div>
+                <button onclick="copyCode()" class="btn-secondary">Copy HTML Output</button>
+                <pre id="code-output"></pre>
+            </div>
+        </div>
+
+        <!-- Wikibox Live Output Section -->
+        <div class="preview-pane">
+            <h3 style="margin-top:0;">Live Preview</h3>
+            <table class="infobox" id="wikibox-target">
+                <!-- Dynamically Populated via Render JS -->
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Initial office state array
+        let offices = [
+            {
+                title: "Minister of State for Security",
+                term: "6 September 2022 – 5 July 2024",
+                pm: "Liz Truss<br>Rishi Sunak",
+                preceded: "Stephen McPartland",
+                succeeded: "Dan Jarvis",
+                majority: ""
+            },
+            {
+                title: "Member of Parliament for Tonbridge",
+                term: "7 May 2015 – Present",
+                pm: "",
+                preceded: "John Stanley",
+                succeeded: "",
+                majority: "11,166 (22.2%)"
+            }
+        ];
+
+        function addOffice() {
+            offices.push({
+                title: "Member of Parliament for Constituency",
+                term: "2024 – Present",
+                pm: "",
+                preceded: "",
+                succeeded: "",
+                majority: ""
+            });
+            buildOfficeInputs();
+            render();
+        }
+
+        function removeOffice(index) {
+            offices.splice(index, 1);
+            buildOfficeInputs();
+            render();
+        }
+
+        function moveOfficeUp(index) {
+            if (index > 0) {
+                const temp = offices[index];
+                offices[index] = offices[index - 1];
+                offices[index - 1] = temp;
+                buildOfficeInputs();
+                render();
+            }
+        }
+
+        function moveOfficeDown(index) {
+            if (index < offices.length - 1) {
+                const temp = offices[index];
+                offices[index] = offices[index + 1];
+                offices[index + 1] = temp;
+                buildOfficeInputs();
+                render();
+            }
+        }
+
+        function updateOfficeData(index, field, value) {
+            offices[index][field] = value;
+            render();
+        }
+
+        function buildOfficeInputs() {
+            const container = document.getElementById('offices-container');
+            container.innerHTML = '';
+
+            offices.forEach((off, idx) => {
+                const div = document.createElement('div');
+                div.className = 'section-block';
+                div.style.background = 'var(--bg-card)';
+                div.innerHTML = `
+                    <div class="section-title">
+                        <span>Office ${idx + 1}</span>
+                        <div class="office-actions">
+                            <button class="btn-secondary" onclick="moveOfficeUp(${idx})" ${idx === 0 ? 'disabled' : ''}>▲ Up</button>
+                            <button class="btn-secondary" onclick="moveOfficeDown(${idx})" ${idx === offices.length - 1 ? 'disabled' : ''}>▼ Down</button>
+                            <button class="btn-danger" onclick="removeOffice(${idx})">Remove</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Office Title</label>
+                        <input type="text" value="${off.title}" oninput="updateOfficeData(${idx}, 'title', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Term / Dates in Office</label>
+                        <input type="text" value="${off.term}" oninput="updateOfficeData(${idx}, 'term', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Prime Minister / Head of Govt (Optional)</label>
+                        <input type="text" value="${off.pm}" oninput="updateOfficeData(${idx}, 'pm', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Preceded By</label>
+                        <input type="text" value="${off.preceded}" oninput="updateOfficeData(${idx}, 'preceded', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Succeeded By</label>
+                        <input type="text" value="${off.succeeded}" oninput="updateOfficeData(${idx}, 'succeeded', this.value)">
+                    </div>
+                    <div class="form-group">
+                        <label>Majority (Optional)</label>
+                        <input type="text" value="${off.majority}" oninput="updateOfficeData(${idx}, 'majority', this.value)">
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const btn = document.getElementById('themeBtn');
+            if(document.body.classList.contains('dark-mode')) {
+                btn.innerText = "Switch to Light Mode";
+            } else {
+                btn.innerText = "Switch to Dark Mode";
+            }
+        }
+
+        // Formats title text to make "for" white, and both MP + Constituency as standard blue links
+        function formatOfficeTitle(title) {
+            const mpRegex = /(Member of Parliament)\s+(for)\s+(.+)/i;
+            if (mpRegex.test(title)) {
+                return title.replace(mpRegex, (match, mp, forWord, constituency) => {
+                    return `<a href="#">${mp}</a> <span class="for-text">${forWord}</span> <a href="#">${constituency}</a>`;
+                });
+            }
+            return `<a href="#">${title}</a>`;
+        }
+
+        function render() {
+            const target = document.getElementById('wikibox-target');
+            let html = '';
+
+            // Header Section
+            const pre = document.getElementById('p_prenominal').value;
+            const name = document.getElementById('p_name').value;
+            const post = document.getElementById('p_postnominal').value;
+            const img = document.getElementById('p_image').value;
+            const caption = document.getElementById('p_caption').value;
+
+            html += `
+                <tr>
+                    <th colspan="2" class="header-title">
+                        ${pre ? `<span class="honorific">${pre}</span>` : ''}
+                        <a href="#">${name}</a>
+                        ${post ? `<span class="post-nominals">${post}</span>` : ''}
+                    </th>
+                </tr>
+            `;
+
+            if (img) {
+                html += `
+                    <tr>
+                        <td colspan="2" class="image-container">
+                            <img src="${img}" alt="${name}">
+                            ${caption ? `<div class="caption">${caption}</div>` : ''}
+                        </td>
+                    </tr>
+                `;
+            }
+
+            // Render Offices
+            offices.forEach((off) => {
+                if(off.title) {
+                    html += `
+                        <tr>
+                            <th colspan="2" class="sub-office">${formatOfficeTitle(off.title)}</th>
+                        </tr>
+                    `;
+                }
+                if(off.term) {
+                    html += `
+                        <tr>
+                            <td colspan="2" class="term">In office<br>${off.term}</td>
+                        </tr>
+                    `;
+                }
+                if(off.pm) {
+                    html += `
+                        <tr>
+                            <th>Prime Minister</th>
+                            <td>${off.pm}</td>
+                        </tr>
+                    `;
+                }
+                if(off.preceded) {
+                    html += `
+                        <tr>
+                            <th>Preceded by</th>
+                            <td><a href="#">${off.preceded}</a></td>
+                        </tr>
+                    `;
+                }
+                if(off.succeeded) {
+                    html += `
+                        <tr>
+                            <th>Succeeded by</th>
+                            <td><a href="#">${off.succeeded}</a></td>
+                        </tr>
+                    `;
+                }
+                if(off.majority) {
+                    html += `
+                        <tr>
+                            <th>Majority</th>
+                            <td>${off.majority}</td>
+                        </tr>
+                    `;
+                }
+            });
+
+            // Personal Details
+            html += `<tr><th colspan="2" class="section-header">Personal details</th></tr>`;
+            
+            const bornName = document.getElementById('p_born_name').value;
+            const birthDetails = document.getElementById('p_birth_details').value;
+            const citizenship = document.getElementById('p_citizenship').value;
+            const party = document.getElementById('p_party').value;
+            const spouse = document.getElementById('p_spouse').value;
+            const education = document.getElementById('p_education').value.replace(/\n/g, '<br>');
+            const website = document.getElementById('p_website').value;
+
+            if(bornName) html += `<tr><th>Born</th><td>${bornName}</td></tr>`;
+            if(birthDetails) html += `<tr><th></th><td>${birthDetails}</td></tr>`;
+            if(citizenship) html += `<tr><th>Citizenship</th><td>${citizenship}</td></tr>`;
+            if(party) html += `<tr><th>Political party</th><td><a href="#">${party}</a></td></tr>`;
+            if(spouse) html += `<tr><th>Spouse</th><td>${spouse}</td></tr>`;
+            if(education) html += `<tr><th>Education</th><td>${education}</td></tr>`;
+            if(website) html += `<tr><th>Website</th><td><a href="https://${website}" target="_blank">${website}</a></td></tr>`;
+
+            // Military Section (Optional)
+            if(document.getElementById('toggle_military').checked) {
+                html += `<tr><th colspan="2" class="section-header">Military service</th></tr>`;
+                
+                const alleg = document.getElementById('m_allegiance').value;
+                const branch = document.getElementById('m_branch').value;
+                const years = document.getElementById('m_years').value;
+                const rank = document.getElementById('m_rank').value;
+                const wars = document.getElementById('m_wars').value;
+
+                if(alleg) html += `<tr><th>Allegiance</th><td>${alleg}</td></tr>`;
+                if(branch) html += `<tr><th>Branch/service</th><td>${branch}</td></tr>`;
+                if(years) html += `<tr><th>Years of service</th><td>${years}</td></tr>`;
+                if(rank) html += `<tr><th>Rank</th><td>${rank}</td></tr>`;
+                if(wars) html += `<tr><th>Battles/wars</th><td>${wars}</td></tr>`;
+            }
+
+            // Audio Section (Optional)
+            if(document.getElementById('toggle_audio').checked) {
+                const audioTitle = document.getElementById('a_title').value;
+                html += `
+                    <tr>
+                        <th colspan="2" class="section-header">${name}'s voice</th>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="text-align:center;">
+                            <audio controls class="audio-player">
+                                <source src="#" type="audio/mpeg">
+                                Your browser does not support the audio element.
+                            </audio>
+                            <div class="caption">${audioTitle}</div>
+                        </td>
+                    </tr>
+                `;
+            }
+
+            target.innerHTML = html;
+            document.getElementById('code-output').innerText = target.outerHTML;
+        }
+
+        function copyCode() {
+            const code = document.getElementById('code-output').innerText;
+            navigator.clipboard.writeText(code);
+            alert("Wikibox HTML markup copied to clipboard!");
+        }
+
+        // Initialize Office Controls and Render
+        buildOfficeInputs();
+        render();
+    </script>
+</body>
+</html>
